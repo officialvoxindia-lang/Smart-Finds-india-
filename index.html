@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#213a88">
+<title>Smart Finds India</title>
+<style>
+:root{--blue:#213a88;--yellow:#f0c312;--bg:#f3f5fb}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:#17203d}
+header{background:var(--blue);color:#fff;text-align:center;padding:24px 16px 52px;border-radius:0 0 32px 32px}
+header svg{width:210px;max-width:70%}
+header p{margin:6px 0 0;opacity:.85}
+.bar{position:sticky;top:0;z-index:5;max-width:900px;margin:-28px auto 0;padding:8px 12px;background:linear-gradient(var(--bg) 80%,transparent)}
+input,select,button{font:inherit}
+.field{width:100%;padding:13px 16px;border:1px solid #d5daec;border-radius:14px;background:#fff;margin-top:8px}
+#search{margin:0;box-shadow:0 8px 24px #213a8826}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-top:10px}
+.chips button{white-space:nowrap;border:1px solid #d5daec;background:#fff;color:var(--blue);padding:8px 16px;border-radius:99px;font-weight:600}
+.chips button.on{background:var(--blue);color:#fff}
+main{max-width:900px;margin:auto;padding:8px 12px 32px;min-height:50vh}
+h2{color:var(--blue);font-size:1.3rem}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){#grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px #213a881a;display:flex;flex-direction:column}
+.card img,.card video,.card iframe{width:100%;aspect-ratio:1;object-fit:cover;border:0;background:#e6e9f5}
+.info{padding:10px;display:flex;flex-direction:column;gap:8px;flex:1}
+.info b{font-size:.95rem;line-height:1.3}
+.info small{color:#6b7394}
+.buy{margin-top:auto;background:var(--yellow);color:#17203d;text-align:center;padding:10px;border-radius:12px;font-weight:800;text-decoration:none}
+.rev{border:0;background:none;color:var(--blue);font-weight:600;padding:4px}
+dialog{border:0;border-radius:24px 24px 0 0;width:100%;max-width:520px;margin:auto auto 0;padding:18px;max-height:85vh}
+dialog::backdrop{background:#0008}
+.review{background:var(--bg);border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+.main-btn{width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:700}
+footer{background:var(--blue);color:#fff;text-align:center;font-size:.85rem;padding:24px 16px}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 300 250" role="img" aria-label="Smart Finds India">
+  <path d="M135 30v-8a15 15 0 0 1 30 0v8" fill="none" stroke="#f0c312" stroke-width="5"/>
+  <path d="M126 28h48l5 45h-58z" fill="#f0c312"/>
+  <path d="M175 52q3 14 16 17-13 3-16 17-3-14-16-17 13-3 16-17z" fill="#f0c312" stroke="#213a88" stroke-width="4"/>
+  <g font-family="Arial,sans-serif" font-weight="bold" text-anchor="middle">
+    <text x="150" y="182" font-size="115" fill="#fff">S<tspan fill="#f0c312">F</tspan></text>
+    <text x="150" y="220" font-size="30" fill="#fff">SMART FINDS</text>
+    <text x="150" y="245" font-size="18" fill="#f0c312">✦ INDIA ✦</text>
+  </g>
+</svg>
+<p>Chune hue best products, ek hi jagah</p>
+</header>
+
+<div class="bar">
+  <input id="search" class="field" type="search" placeholder="🔍 Product dhundhe...">
+  <div class="chips">
+    <button class="on" data-f="new">Sabhi</button>
+    <button data-f="hot">🔥 Popular</button>
+    <button data-f="video">🎬 Videos</button>
+  </div>
+</div>
+
+<main>
+  <h2>Shop karein 🛍️</h2>
+  <p id="msg">Products load ho rahe hain...</p>
+  <div id="grid"></div>
+</main>
+
+<dialog id="sheet">
+  <button class="rev" id="close">✕ Band karein</button>
+  <h3 id="rtitle"></h3>
+  <div id="rlist"></div>
+  <form id="rform">
+    <input class="field" name="who" placeholder="Aapka naam" maxlength="40" required>
+    <select class="field" name="stars">
+      <option value="5">★★★★★</option><option value="4">★★★★</option>
+      <option value="3">★★★</option><option value="2">★★</option><option value="1">★</option>
+    </select>
+    <input class="field" name="text" placeholder="Apna review likhein" maxlength="300" required>
+    <button class="main-btn">Review bhejein</button>
+  </form>
+</dialog>
+
+<footer>Is site par affiliate links hain. Aapki kharidari par humein commission mil sakta hai, aapko koi extra kharch nahi.</footer>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, query, orderBy, onSnapshot, addDoc, setDoc, doc, increment, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const db = getFirestore(initializeApp({
+  apiKey: "AIzaSyDiHd5UwBMAui-4rRdXyzStCxr9mRQ33o0",
+  authDomain: "smart-finds-india.firebaseapp.com",
+  projectId: "smart-finds-india",
+  appId: "1:568907602133:web:a58ace15e5acda3557ea5c"
+}));
+
+const $ = s => document.querySelector(s);
+const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const web = u => /^https?:\/\//i.test(u || "") ? u : "";
+const fail = e => { $("#msg").textContent = "Error: " + e.code; };
+const cards = new Map();
+let items = [], clicks = {}, reviews = [], filter = "new", openId = "";
+
+function build(p) {
+  const box = make("article", {className: "card"});
+  const yt = (p.video || "").match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+  let media;
+  if (yt) media = make("iframe", {src: "https://www.youtube.com/embed/" + yt[1], allowFullscreen: true, title: p.title});
+  else if (web(p.video)) media = make("video", {src: p.video, controls: true, playsInline: true, poster: web(p.photo)});
+  else media = make("img", {src: web(p.photo), alt: p.title, loading: "lazy"});
+
+  const info = make("div", {className: "info"});
+  const count = make("small");
+  const buy = make("a", {className: "buy", href: web(p.link) || "#", target: "_blank", rel: "sponsored noopener", textContent: "Buy Now 🛒"});
+  buy.onclick = () => { setDoc(doc(db, "clicks", p.id), {count: increment(1)}, {merge: true}).catch(fail); };
+  const rev = make("button", {className: "rev"});
+  rev.onclick = () => { openId = p.id; $("#rtitle").textContent = p.title; showReviews(); $("#sheet").showModal(); };
+
+  info.append(make("b", {textContent: p.title}), count, buy, rev);
+  box.append(media, info);
+  return {box, count, rev};
+}
+
+function update() {
+  cards.forEach((c, id) => {
+    c.count.textContent = "👀 " + (clicks[id] || 0) + " clicks";
+    c.rev.textContent = "💬 Reviews (" + reviews.filter(r => r.pid === id).length + ")";
+  });
+}
+
+function draw() {
+  const q = $("#search").value.toLowerCase();
+  let list = items.filter(p => p.title.toLowerCase().includes(q));
+  if (filter === "video") list = list.filter(p => p.video);
+  if (filter === "hot") list.sort((a, b) => (clicks[b.id] || 0) - (clicks[a.id] || 0));
+  $("#grid").replaceChildren(...list.map(p => {
+    if (!cards.has(p.id)) cards.set(p.id, build(p));
+    return cards.get(p.id).box;
+  }));
+  $("#msg").textContent = list.length ? "" : "Abhi koi product nahi hai.";
+  update();
+}
+
+function showReviews() {
+  const mine = reviews.filter(r => r.pid === openId);
+  $("#rlist").replaceChildren(...(mine.length
+    ? mine.map(r => make("div", {className: "review", textContent: "★".repeat(r.stars) + "  " + r.name + ": " + r.text}))
+    : [make("p", {textContent: "Pehla review aap likhein!"})]));
+}
+
+$("#search").oninput = draw;
+$("#close").onclick = () => $("#sheet").close();
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => {
+  filter = b.dataset.f;
+  document.querySelectorAll(".chips button").forEach(x => x.classList.toggle("on", x === b));
+  draw();
+});
+$("#rform").onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  try {
+    await addDoc(collection(db, "reviews"), {pid: openId, name: f.who.value, text: f.text.value,
+      stars: Number(f.stars.value), created: serverTimestamp()});
+    e.target.reset();
+  } catch (err) { alert("Review nahi gaya: " + err.code); }
+};
+
+onSnapshot(query(collection(db, "products"), orderBy("created", "desc")),
+  s => { items = s.docs.map(d => ({...d.data(), id: d.id})); draw(); }, fail);
+onSnapshot(collection(db, "clicks"),
+  s => { clicks = Object.fromEntries(s.docs.map(d => [d.id, d.data().count])); update(); }, fail);
+onSnapshot(query(collection(db, "reviews"), orderBy("created", "desc")),
+  s => { reviews = s.docs.map(d => d.data()); update(); showReviews(); }, fail);
+</script>
+</body>
+</html>
