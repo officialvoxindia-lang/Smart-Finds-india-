@@ -101,6 +101,14 @@ const $ = s => document.querySelector(s);
 const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const web = u => /^https?:\/\//i.test(u || "") ? u : "";
 const fail = e => { $("#msg").textContent = "Error: " + e.code; };
+  const today = new Date().toLocaleDateString("en-CA", {timeZone: "Asia/Kolkata"});
+let last = "";
+try { last = localStorage.getItem("visit"); } catch {}
+if (last !== today) {
+  try { localStorage.setItem("visit", today); } catch {}
+  for (const id of ["total", today])
+    setDoc(doc(db, "visits", id), {count: increment(1)}, {merge: true}).catch(() => {});
+}
 const cards = new Map();
 let items = [], clicks = {}, reviews = [], filter = "new", openId = "";
 
