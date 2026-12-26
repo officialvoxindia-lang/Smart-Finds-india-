@@ -118,7 +118,7 @@ function build(p) {
   let media;
   if (yt) media = make("iframe", {src: "https://www.youtube.com/embed/" + yt[1], allowFullscreen: true, title: p.title});
   else if (web(p.video)) media = make("video", {src: p.video, controls: true, playsInline: true, poster: web(p.photo)});
-  else media = make("img", {src: web(p.photo), alt: p.title, loading: "lazy"});
+  else media = make("img", {referrerPolicy: "no-referrer", src: web(p.photo).replace(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*?id=)([\w-]+).*/, "https://drive.google.com/thumbnail?id=$1&sz=w1000"), alt: p.title, loading: "lazy"});
 
   const info = make("div", {className: "info"});
   const count = make("small");
