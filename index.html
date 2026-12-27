@@ -36,6 +36,8 @@ dialog::backdrop{background:#0008}
 .review{background:var(--bg);border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
 .main-btn{width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-weight:700}
 footer{background:var(--blue);color:#fff;text-align:center;font-size:.85rem;padding:24px 16px}
+  .price{font-size:1.15rem;font-weight:800}
+.price s{font-size:.9rem;font-weight:400;color:#6b7394;margin-right:6px}
 </style>
 </head>
 <body>
@@ -127,7 +129,11 @@ function build(p) {
   const rev = make("button", {className: "rev"});
   rev.onclick = () => { openId = p.id; $("#rtitle").textContent = p.title; showReviews(); $("#sheet").showModal(); };
 
-  info.append(make("b", {textContent: p.title}), count, buy, rev);
+    const price = make("div", {className: "price"});
+  const rs = n => "₹" + Number(n).toLocaleString("en-IN");
+  if (Number(p.mrp) > Number(p.price)) price.append(make("s", {textContent: rs(p.mrp)}));
+  if (p.price) price.append(rs(p.price));
+  info.append(make("b", {textContent: p.title}), price, count, buy, rev);
   box.append(media, info);
   return {box, count, rev};
 }
